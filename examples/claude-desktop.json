@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hopbase": {
+      "command": "npx",
+      "args": ["-y", "github:HopBase-AI/hopbase-mcp"],
+      "env": {
+        "HOPBASE_API_KEY": "<your-hopbase-api-key>"
+      }
+    }
+  }
+}

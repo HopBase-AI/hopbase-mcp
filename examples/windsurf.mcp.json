@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "hopbase": {
+      "serverUrl": "https://api.hop-base.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${HOPBASE_API_KEY}"
+      }
+    }
+  }
+}

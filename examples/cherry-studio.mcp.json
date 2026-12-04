@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hopbase": {
+      "type": "streamableHttp",
+      "baseUrl": "https://api.hop-base.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-hopbase-api-key>"
+      }
+    }
+  }
+}

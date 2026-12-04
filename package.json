@@ -1,0 +1,45 @@
+{
+  "name": "hopbase-mcp",
+  "version": "1.1.0",
+  "description": "Zero-dependency MCP stdio-to-HTTP bridge and client setup configs for the HopBase AI Gateway (com.hop-base/mcp): inspect API key models, limits, docs, balance, and usage.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://hop-base.com/en/docs/getting-started/ai-agent#mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HopBase-AI/hopbase-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HopBase-AI/hopbase-mcp/issues"
+  },
+  "bin": {
+    "hopbase-mcp": "./bin/hopbase-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "examples/",
+    "server.json",
+    "glama.json",
+    "smithery.yaml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node ./bin/hopbase-mcp.mjs",
+    "test": "node --test ./test/bridge.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "hopbase",
+    "ai-gateway",
+    "llm",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "cline"
+  ]
+}

@@ -1,0 +1,23 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      hopbaseApiKey:
+        type: string
+        title: HopBase API Key
+        description: HopBase API key (sk-...). Optional for tool discovery; required to inspect key-scoped models, balance, quotas, and usage.
+      hopbaseMcpUrl:
+        type: string
+        title: HopBase MCP Endpoint
+        default: https://api.hop-base.com/mcp
+        description: Remote Streamable HTTP MCP endpoint URL.
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['bin/hopbase-mcp.mjs'],
+      env: {
+        ...(config.hopbaseApiKey ? { HOPBASE_API_KEY: config.hopbaseApiKey } : {}),
+        ...(config.hopbaseMcpUrl ? { HOPBASE_MCP_URL: config.hopbaseMcpUrl } : {})
+      }
+    })

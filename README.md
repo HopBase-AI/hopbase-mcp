@@ -1,43 +1,67 @@
-# HopBase MCP server
+# HopBase MCP Server (`com.hop-base/mcp`)
 
-[HopBase](https://hop-base.com) is an AI gateway that serves Claude, GPT, Gemini, DeepSeek and other text, image and video models through one base URL. This MCP server lets a coding agent look up what its HopBase API key can do: which models it can call, their limits, its balance and its usage.
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-com.hop--base%2Fmcp-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=hop-base)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-- **Endpoint:** `https://api.hop-base.com/mcp`
-- **Transport:** Streamable HTTP, stateless, POST only (one JSON-RPC message per request; no SSE stream or batch requests)
-- **Authentication:** `Authorization: Bearer <key>` or `x-api-key: <key>`, with the same API key you use for model calls. Required to call a tool; listing the tools needs no key
-- **Scope:** read-only; every result covers only the key in use
+[HopBase](https://hop-base.com) is an enterprise AI gateway unifying 160+ text, coding, reasoning, image, video, and speech models — including Claude, OpenAI GPT / Codex, Google Gemini, DeepSeek, Qwen, GLM, Kimi, Grok, Kling, Seedance, Seedream, Midjourney, and MiniMax Hailuo — behind one API surface ([model catalog](https://hop-base.com/models) · [official list prices](https://hop-base.com/pricing)).
 
-This is a hosted service and its source is not published. This repository holds the MCP registry manifest ([`server.json`](server.json)) and client configs.
+This repository provides:
 
-## Tools
+1. **Remote Streamable HTTP MCP Endpoint (`https://api.hop-base.com/mcp`)** — zero-install hosted MCP server registered in the Official MCP Registry as `com.hop-base/mcp`.
+2. **Zero-Dependency Stdio-to-HTTP Bridge (`hopbase-mcp`)** — lightweight Node.js (`>= 18`) CLI & Docker container for MCP clients and directories that expect `stdio` transport (Claude Desktop, Glama, Smithery, local agent runners).
+3. **Copy-Paste Client Configurations** for Claude Code, Cursor, Windsurf, Cline / Roo Code, Claude Desktop, and Cherry Studio.
 
-| Tool | Returns |
+---
+
+## Available Read-Only Tools
+
+Every tool is **strictly read-only** and scoped to the calling `HOPBASE_API_KEY`. Handshake (`initialize`, `ping`) and `tools/list` require **no API key**, allowing MCP directories and IDEs to discover schemas prior to authentication.
+
+| Tool | Description |
 | --- | --- |
-| `list_models` | Models this key can call, with effective prices |
-| `get_model_limits` | For one model ID: whether this key can call it, plus the endpoints, request parameters, and limits documented for it, with links to the source pages |
-| `search_docs` | The docs sections that best match a query (model ID, parameter name, error code), each with URL and snippet; `lang` selects en, zh-cn, zh-tw, es or ja |
-| `get_balance` | Account balance and this key's spend-cap usage, in USD |
-| `get_key_info` | Key name, groups, spend cap, concurrency cap, expiry, and status |
-| `get_usage` | Requests, tokens, and billed cost for this key; last 7 days by default, up to 92 days |
+| `list_models` | Lists every model ID enabled for the calling API key along with effective pricing |
+| `get_model_limits` | Returns documented endpoints, supported parameters, context/output limits, and source doc URLs for a given model ID |
+| `search_docs` | Full-text search across [HopBase integration docs](https://hop-base.com/en/docs) by model ID, parameter name, or error code (`lang`: `en`, `zh-cn`, `zh-tw`, `es`, `ja`) |
+| `get_balance` | Returns account USD balance and the calling API key's spend-cap usage |
+| `get_key_info` | Returns key name, attached model groups, spend cap, concurrency cap, expiry, and status |
+| `get_usage` | Returns request counts, token totals, and billed USD cost for the calling key (default last 7 days, up to 92 days; filterable by date range, platform, or model) |
 
-`get_model_limits` and `search_docs` read the published docs and refresh at most once an hour. The linked docs page is authoritative: a limit missing from a result does not mean there is none.
+> **Note:** Model inference never goes through MCP. Keep chat, image, video, and audio inference calls on the gateway protocol endpoints (`https://api.hop-base.com/v1` for OpenAI/media protocols, `https://api.hop-base.com` for Anthropic Messages). See [hop-base.com/llms.txt](https://hop-base.com/llms.txt).
 
-## Setup
+---
 
-You need a HopBase API key: create one in the [console](https://api.hop-base.com) and export it as `HOPBASE_API_KEY`.
+## Quick Setup by Client
 
-### Claude Code
+Create an API key in the [HopBase Console](https://api.hop-base.com/login) and export it locally:
+
+```bash
+export HOPBASE_API_KEY="sk-..."
+```
+
+### 1. Claude Code (Remote HTTP — Recommended)
 
 ```bash
 claude mcp add --transport http hopbase https://api.hop-base.com/mcp \
   --header "Authorization: Bearer $HOPBASE_API_KEY"
 ```
 
-The shell expands the variable when you run the command, so the key is saved in your local Claude Code configuration. For a shared project configuration, put [`examples/claude-code.mcp.json`](examples/claude-code.mcp.json) in the project as `.mcp.json` instead; Claude Code expands `${HOPBASE_API_KEY}` at startup, so the file holds no key.
+For a team-shared `.mcp.json` checked into Git (no hardcoded secret — Claude Code expands `${HOPBASE_API_KEY}` at startup), copy [`examples/claude-code.mcp.json`](examples/claude-code.mcp.json):
 
-### Cursor
+```json
+{
+  "mcpServers": {
+    "hopbase": {
+      "type": "http",
+      "url": "https://api.hop-base.com/mcp",
+      "headers": { "Authorization": "Bearer ${HOPBASE_API_KEY}" }
+    }
+  }
+}
+```
 
-Save [`examples/cursor.mcp.json`](examples/cursor.mcp.json) as `.cursor/mcp.json` in the project, or as `~/.cursor/mcp.json` for every project:
+### 2. Cursor (`.cursor/mcp.json` or `~/.cursor/mcp.json`)
+
+Copy [`examples/cursor.mcp.json`](examples/cursor.mcp.json):
 
 ```json
 {
@@ -50,23 +74,90 @@ Save [`examples/cursor.mcp.json`](examples/cursor.mcp.json) as `.cursor/mcp.json
 }
 ```
 
-### Other clients
+### 3. Windsurf (`~/.codeium/windsurf/mcp_config.json`)
 
-Any client that supports remote Streamable HTTP servers with a custom header can connect: point it at the endpoint and send the `Authorization` header above.
+Copy [`examples/windsurf.mcp.json`](examples/windsurf.mcp.json):
 
-## Good to know
+```json
+{
+  "mcpServers": {
+    "hopbase": {
+      "serverUrl": "https://api.hop-base.com/mcp",
+      "headers": { "Authorization": "Bearer ${HOPBASE_API_KEY}" }
+    }
+  }
+}
+```
 
-- **The key decides what MCP sees.** `list_models` and `get_model_limits` see only the groups of the key you configure. To inspect another model family, add its group to the key, or register a second server entry with a key that includes it.
-- **Model calls do not go through MCP.** Keep inference on the regular API endpoints (`https://api.hop-base.com/v1`: OpenAI Chat Completions and Responses, Anthropic Messages, native Gemini, and the image and video task endpoints).
-- **Calling a tool needs a key.** The handshake (`initialize`) and `tools/list` answer without credentials, so clients and directories can discover the tools; `tools/call` without a key returns 401.
+### 4. Cline / Roo Code (`cline_mcp_settings.json`)
 
-## Links
+Copy [`examples/cline.mcp.json`](examples/cline.mcp.json):
 
-- Coding-agent guide and MCP docs: https://hop-base.com/en/docs/getting-started/ai-agent
-- Docs: https://hop-base.com/en/docs
-- Machine-readable integration contract: https://hop-base.com/llms.txt
-- Support: support@hop-base.com
+```json
+{
+  "mcpServers": {
+    "hopbase": {
+      "type": "streamableHttp",
+      "url": "https://api.hop-base.com/mcp",
+      "headers": { "Authorization": "Bearer ${HOPBASE_API_KEY}" }
+    }
+  }
+}
+```
+
+### 5. Cherry Studio
+
+Add a **Streamable HTTP** MCP server with URL `https://api.hop-base.com/mcp` and header `Authorization: Bearer <your-hopbase-api-key>`, or import [`examples/cherry-studio.mcp.json`](examples/cherry-studio.mcp.json).
+
+### 6. Claude Desktop & Stdio-Only Clients (`npx` Zero-Dependency Bridge)
+
+For MCP hosts that only spawn local `stdio` processes, run the built-in Node.js (`>= 18`) bridge directly from GitHub (`examples/claude-desktop.json`):
+
+```json
+{
+  "mcpServers": {
+    "hopbase": {
+      "command": "npx",
+      "args": ["-y", "github:HopBase-AI/hopbase-mcp"],
+      "env": {
+        "HOPBASE_API_KEY": "sk-..."
+      }
+    }
+  }
+}
+```
+
+You can also print any client snippet from the CLI:
+
+```bash
+npx -y github:HopBase-AI/hopbase-mcp --print-config cursor
+```
+
+---
+
+## Registry & Directory Manifests
+
+- **Official MCP Registry:** [`server.json`](server.json) (`com.hop-base/mcp`)
+- **Glama MCP Directory:** [`glama.json`](glama.json) + [`Dockerfile`](Dockerfile)
+- **Smithery:** [`smithery.yaml`](smithery.yaml)
+
+## Verification & Local Tests
+
+```bash
+npm test
+```
+
+Runs unit tests plus an end-to-end `stdio` handshake (`initialize` → `notifications/initialized` → `tools/list`) against `https://api.hop-base.com/mcp`.
+
+## Resources
+
+- **AI Agent & MCP Integration Guide:** [hop-base.com/en/docs/getting-started/ai-agent](https://hop-base.com/en/docs/getting-started/ai-agent)
+- **Documentation:** [hop-base.com/en/docs](https://hop-base.com/en/docs)
+- **Model Catalog:** [hop-base.com/models](https://hop-base.com/models)
+- **Official List Prices & Open Dataset:** [hop-base.com/pricing](https://hop-base.com/pricing) · [HopBase-AI/llm-api-pricing](https://github.com/HopBase-AI/llm-api-pricing)
+- **Machine-Readable Contract (`llms.txt`):** [hop-base.com/llms.txt](https://hop-base.com/llms.txt)
+- **Support:** support@hop-base.com
 
 ## License
 
-The files in this repository are released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
