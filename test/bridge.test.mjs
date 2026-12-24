@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { forwardJsonRpc } from "../bin/hopbase-mcp.mjs";
@@ -97,4 +99,18 @@ test("end-to-end stdio handshake and tools/list against live https://api.hop-bas
   ]) {
     assert.ok(toolNames.includes(expected), `missing tool ${expected}`);
   }
+});
+
+test("CLI entry point runs via npm-style bin symlink named hopbase-mcp", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "hopbase-mcp-bin-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const linkPath = join(dir, "hopbase-mcp");
+  symlinkSync(BIN, linkPath);
+
+  assert.equal(execFileSync(linkPath, ["--version"], { encoding: "utf8" }).trim(), "1.1.0");
+  assert.equal(execFileSync(process.execPath, [linkPath, "--version"], { encoding: "utf8" }).trim(), "1.1.0");
+
+  const cfg = JSON.parse(execFileSync(linkPath, ["--print-config", "cursor"], { encoding: "utf8" }));
+  assert.equal(cfg.mcpServers.hopbase.url, "https://api.hop-base.com/mcp");
 });
