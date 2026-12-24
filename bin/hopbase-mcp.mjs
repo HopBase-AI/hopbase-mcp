@@ -10,6 +10,8 @@
  * enabling automated MCP directory inspection (Glama, Smithery, PulseMCP).
  * Tool execution (`tools/call`) requires `HOPBASE_API_KEY` (or `--api-key`).
  */
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const VERSION = "1.1.0";
 const DEFAULT_ENDPOINT = "https://api.hop-base.com/mcp";
@@ -219,9 +221,14 @@ async function runStdioBridge(opts) {
   });
 }
 
-const isDirectRun =
-  process.argv[1] &&
-  import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop());
+const isDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
 
 if (isDirectRun) {
   const opts = parseArgs(process.argv.slice(2));
